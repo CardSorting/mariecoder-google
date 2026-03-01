@@ -1,0 +1,5 @@
+{
+  "name": "Prompt2App Builder",
+  "description": "Generate full-stack-ready static sites from prompts, managed with SQLite and Kysely.",
+  "requestFramePermissions": []
+}
