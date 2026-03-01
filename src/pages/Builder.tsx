@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleGenAI, Type } from "@google/genai";
-import { Send, Loader2, Sparkles, Wand2, Zap, Shield, Code2, FileCode, FileJson, FileText, ChevronRight, Folder, Menu, X } from 'lucide-react';
+import { Send, Loader2, Sparkles, Wand2, Zap, Shield, Code2, FileCode, FileJson, FileText, ChevronRight, Folder, Menu, X, Copy, Check, Download, Share2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import Editor from '@monaco-editor/react';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { useToast } from '../components/Toast';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
 interface GeneratedCode {
   name: string;
@@ -18,26 +22,54 @@ function IDE({ files, activeFile, onFileSelect }: {
   onFileSelect: (name: string) => void;
 }) {
   const [isExplorerOpen, setIsExplorerOpen] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const { showToast } = useToast();
   const currentFile = files.find(f => f.name === activeFile) || files[0];
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(currentFile.content);
+    setCopied(true);
+    showToast(`${currentFile.name} copied to clipboard`, 'success');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([currentFile.content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = currentFile.name;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`${currentFile.name} downloaded`, 'success');
+  };
+
+  const handleCopyAll = () => {
+    const allContent = files.map(f => `// --- ${f.name} ---\n${f.content}`).join('\n\n');
+    navigator.clipboard.writeText(allContent);
+    setCopied(true);
+    showToast('All files copied to clipboard', 'success');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
-    <div className="flex h-[400px] sm:h-[600px] bg-[#1E1E1E] rounded-3xl overflow-hidden border border-white/5 shadow-2xl flex-col md:flex-row">
+    <div className="flex h-[400px] sm:h-[600px] bg-[#0D1117] rounded-3xl overflow-hidden border border-[#30363D] shadow-2xl flex-col md:flex-row">
       {/* Sidebar / Explorer */}
-      <div className={`${isExplorerOpen ? 'w-full md:w-64' : 'w-0 md:w-12'} bg-[#181818] border-r border-white/5 flex flex-col transition-all duration-300 overflow-hidden relative`}>
-        <div className="p-4 border-b border-white/5 flex items-center justify-between min-w-[200px]">
+      <div className={`${isExplorerOpen ? 'w-full md:w-64' : 'w-0 md:w-12'} bg-[#010409] border-r border-[#30363D] flex flex-col transition-all duration-300 overflow-hidden relative`}>
+        <div className="p-4 border-b border-[#30363D] flex items-center justify-between min-w-[200px]">
           <div className="flex items-center gap-2">
-            <Folder size={14} className="text-indigo-400" />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Explorer</span>
+            <Folder size={14} className="text-[#8B949E]" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#8B949E]">Explorer</span>
           </div>
           <button 
             onClick={() => setIsExplorerOpen(false)}
-            className="md:hidden p-1 text-white/40 hover:text-white"
+            className="md:hidden p-1 text-[#8B949E] hover:text-[#C9D1D9]"
           >
             <X size={14} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto py-2 min-w-[200px]">
-          <div className="px-4 py-2 flex items-center gap-2 text-[10px] text-white/20 uppercase tracking-widest font-bold">
+        <div className="flex-1 overflow-y-auto py-2 min-w-[200px] no-scrollbar">
+          <div className="px-4 py-2 flex items-center gap-2 text-[10px] text-[#484F58] uppercase tracking-widest font-bold">
             <ChevronRight size={10} />
             src
           </div>
@@ -50,36 +82,36 @@ function IDE({ files, activeFile, onFileSelect }: {
               }}
               className={`w-full flex items-center gap-3 px-6 py-2.5 text-xs transition-colors ${
                 activeFile === file.name 
-                  ? 'bg-indigo-500/10 text-indigo-400 border-r-2 border-indigo-500' 
-                  : 'text-white/40 hover:bg-white/5 hover:text-white/60'
+                  ? 'bg-[#161B22] text-[#58A6FF] border-r-2 border-[#58A6FF]' 
+                  : 'text-[#8B949E] hover:bg-[#161B22] hover:text-[#C9D1D9]'
               }`}
             >
               {file.icon}
-              <span className="truncate">{file.name}</span>
+              <span className="truncate font-medium">{file.name}</span>
             </button>
           ))}
         </div>
       </div>
 
       {/* Editor Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-10 bg-[#181818] border-b border-white/5 flex items-center px-4 gap-4 overflow-x-auto custom-scrollbar no-scrollbar">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#0D1117]">
+        <div className="h-10 bg-[#010409] border-b border-[#30363D] flex items-center px-4 gap-4 overflow-x-auto no-scrollbar">
           <button 
             onClick={() => setIsExplorerOpen(!isExplorerOpen)}
-            className="p-1.5 text-white/40 hover:text-white hover:bg-white/5 rounded transition-colors"
+            className="p-1.5 text-[#8B949E] hover:text-[#C9D1D9] hover:bg-[#161B22] rounded transition-colors"
             title="Toggle Explorer"
           >
             <Menu size={14} />
           </button>
-          <div className="h-4 w-[1px] bg-white/10 mx-1" />
+          <div className="h-4 w-[1px] bg-[#30363D] mx-1" />
           {files.map((file) => (
             <button
               key={file.name}
               onClick={() => onFileSelect(file.name)}
-              className={`flex items-center gap-2 px-3 h-full text-[10px] font-medium transition-colors whitespace-nowrap border-b-2 ${
+              className={`flex items-center gap-2 px-3 h-full text-[10px] font-bold transition-colors whitespace-nowrap border-b-2 ${
                 activeFile === file.name 
-                  ? 'text-white border-indigo-500 bg-[#1E1E1E]' 
-                  : 'text-white/30 border-transparent hover:text-white/60'
+                  ? 'text-[#C9D1D9] border-[#F78166] bg-[#0D1117]' 
+                  : 'text-[#8B949E] border-transparent hover:text-[#C9D1D9]'
               }`}
             >
               {file.icon}
@@ -87,29 +119,79 @@ function IDE({ files, activeFile, onFileSelect }: {
             </button>
           ))}
         </div>
-        <div className="flex-1 relative">
-          <Editor
-            height="100%"
-            theme="vs-dark"
-            language={currentFile.language}
-            value={currentFile.content}
-            options={{
-              fontSize: 12,
-              minimap: { enabled: false },
-              scrollBeyondLastLine: false,
-              lineNumbers: 'on',
-              renderWhitespace: 'none',
-              fontFamily: 'JetBrains Mono, monospace',
-              padding: { top: 20 },
-              readOnly: true,
-              domReadOnly: true
-            }}
-          />
+
+        {/* File Breadcrumbs & Actions */}
+        <div className="h-12 bg-[#0D1117] border-b border-[#30363D] flex items-center justify-between px-6 flex-shrink-0">
+          <div className="flex items-center gap-2 text-[10px] font-bold text-[#8B949E] uppercase tracking-widest truncate">
+            <Folder size={12} className="opacity-50" />
+            <span>src</span>
+            <ChevronRight size={10} className="opacity-30" />
+            <span className="text-[#C9D1D9]">{currentFile.name}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={handleCopyAll}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold text-[#8B949E] hover:text-[#C9D1D9] hover:bg-[#161B22] transition-all border border-transparent hover:border-[#30363D]"
+              title="Copy all files"
+            >
+              <Copy size={12} className="opacity-50" />
+              <span className="hidden lg:inline">Copy All</span>
+            </button>
+            <button 
+              onClick={handleCopy}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold text-[#8B949E] hover:text-[#C9D1D9] hover:bg-[#161B22] transition-all border border-transparent hover:border-[#30363D]"
+            >
+              {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+              <span className="hidden xs:inline">{copied ? 'Copied!' : 'Copy'}</span>
+            </button>
+            <button 
+              onClick={handleDownload}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold text-[#8B949E] hover:text-[#C9D1D9] hover:bg-[#161B22] transition-all border border-transparent hover:border-[#30363D]"
+            >
+              <Download size={12} />
+              <span className="hidden xs:inline">Download</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 relative overflow-hidden">
+          <div className="absolute inset-0 overflow-auto custom-scrollbar no-scrollbar">
+            <SyntaxHighlighter
+              language={currentFile.language}
+              style={vscDarkPlus}
+              showLineNumbers={true}
+              lineNumberStyle={{ 
+                minWidth: '3.5em', 
+                paddingRight: '1.5em', 
+                color: '#484F58', 
+                textAlign: 'right',
+                userSelect: 'none',
+                borderRight: '1px solid #30363D',
+                marginRight: '1.5em',
+                background: '#0D1117'
+              }}
+              customStyle={{
+                margin: 0,
+                padding: '20px 0',
+                fontSize: '13px',
+                lineHeight: '1.6',
+                background: '#0D1117',
+                fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+              }}
+              codeTagProps={{
+                style: {
+                  fontFamily: 'inherit',
+                }
+              }}
+            >
+              {currentFile.content || ' '}
+            </SyntaxHighlighter>
+          </div>
           {!currentFile.content && (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#1E1E1E]/80 backdrop-blur-sm">
+            <div className="absolute inset-0 flex items-center justify-center bg-[#0D1117]/80 backdrop-blur-sm z-20">
               <div className="text-center">
-                <Loader2 size={32} className="animate-spin text-indigo-500 mx-auto mb-4" />
-                <p className="text-xs text-white/40 font-mono italic">Waiting for Heroic Spark...</p>
+                <Loader2 size={32} className="animate-spin text-[#58A6FF] mx-auto mb-4" />
+                <p className="text-xs text-[#8B949E] font-mono italic">Waiting for Heroic Spark...</p>
               </div>
             </div>
           )}
@@ -125,34 +207,91 @@ export default function Builder() {
   const [streamingCode, setStreamingCode] = useState({ html: '', css: '', js: '' });
   const [activeFile, setActiveFile] = useState('index.html');
   const [status, setStatus] = useState('Idle');
+  const [terminalLogs, setTerminalLogs] = useState<string[]>([]);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !isGenerating && prompt.trim()) {
+        e.preventDefault();
+        generateApp();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isGenerating, prompt]);
+
+  const addLog = (msg: string) => {
+    setTerminalLogs(prev => [...prev.slice(-100), `[${new Date().toLocaleTimeString()}] ${msg}`]);
+  };
+
   const extractPartialCode = (jsonStr: string) => {
-    const unescape = (str: string) => {
-      return str
-        .replace(/\\n/g, '\n')
-        .replace(/\\t/g, '\t')
-        .replace(/\\"/g, '"')
-        .replace(/\\\\/g, '\\');
-    };
+    const result = { html: '', css: '', js: '' };
+    
+    try {
+      // Very basic partial JSON extractor
+      // We look for the keys and try to find the start of the string
+      const keys = ['html', 'css', 'js'] as const;
+      
+      keys.forEach(key => {
+        const keyIndex = jsonStr.lastIndexOf(`"${key}":`);
+        if (keyIndex !== -1) {
+          let start = jsonStr.indexOf('"', keyIndex + key.length + 3);
+          if (start !== -1) {
+            start += 1;
+            // Find the end of the string, considering escaped quotes
+            let end = start;
+            let escaped = false;
+            while (end < jsonStr.length) {
+              if (jsonStr[end] === '\\' && !escaped) {
+                escaped = true;
+              } else if (jsonStr[end] === '"' && !escaped) {
+                break;
+              } else {
+                escaped = false;
+              }
+              end++;
+            }
+            
+            const content = jsonStr.substring(start, end);
+            result[key] = content
+              .replace(/\\n/g, '\n')
+              .replace(/\\t/g, '\t')
+              .replace(/\\"/g, '"')
+              .replace(/\\\\/g, '\\');
+          }
+        }
+      });
+    } catch (e) {
+      // Ignore parsing errors during streaming
+    }
+    
+    return result;
+  };
 
-    const htmlMatch = jsonStr.match(/"html":\s*"((?:[^"\\]|\\.)*)/);
-    const cssMatch = jsonStr.match(/"css":\s*"((?:[^"\\]|\\.)*)/);
-    const jsMatch = jsonStr.match(/"js":\s*"((?:[^"\\]|\\.)*)/);
-
-    return {
-      html: htmlMatch ? unescape(htmlMatch[1]) : '',
-      css: cssMatch ? unescape(cssMatch[1]) : '',
-      js: jsMatch ? unescape(jsMatch[1]) : '',
-    };
+  const stopGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      setIsGenerating(false);
+      setStatus('Interrupted');
+      addLog('Generation stopped by user.');
+    }
   };
 
   const generateApp = async () => {
     if (!prompt.trim()) return;
     setIsGenerating(true);
     setStreamingCode({ html: '', css: '', js: '' });
+    setTerminalLogs([]);
     setStatus('Summoning Heroic Intent...');
+    addLog('Initializing AI Engine...');
+    
+    // Initialize AbortController
+    abortControllerRef.current = new AbortController();
+
     try {
       const responseStream = await ai.models.generateContentStream({
         model: "gemini-3.1-pro-preview",
@@ -177,6 +316,8 @@ export default function Builder() {
       });
 
       let fullText = '';
+      let lastStatus = '';
+
       for await (const chunk of responseStream) {
         const text = chunk.text;
         if (text) {
@@ -184,36 +325,66 @@ export default function Builder() {
           const partial = extractPartialCode(fullText);
           setStreamingCode(partial);
           
-          if (partial.js) setStatus('Infusing Logic (JS)...');
-          else if (partial.css) setStatus('Styling the Soul (CSS)...');
-          else if (partial.html) setStatus('Structuring Reality (HTML)...');
-          else setStatus('Forging Foundation...');
+          let currentStatus = '';
+          if (partial.js) currentStatus = 'Infusing Logic (JS)...';
+          else if (partial.css) currentStatus = 'Styling the Soul (CSS)...';
+          else if (partial.html) currentStatus = 'Structuring Reality (HTML)...';
+          else currentStatus = 'Forging Foundation...';
+
+          if (currentStatus !== lastStatus) {
+            setStatus(currentStatus);
+            addLog(currentStatus);
+            lastStatus = currentStatus;
+          }
         }
       }
 
       setStatus('Purifying System (Finalizing)...');
-      const result = JSON.parse(fullText || '{}') as GeneratedCode;
+      addLog('Validating system integrity...');
+      
+      let result: GeneratedCode;
+      try {
+        result = JSON.parse(fullText || '{}') as GeneratedCode;
+      } catch (e) {
+        // Fallback if JSON is slightly malformed but we have the parts
+        const partial = extractPartialCode(fullText);
+        result = {
+          name: 'Generated App',
+          ...partial
+        };
+        addLog('Warning: JSON structure recovered from stream.');
+      }
       
       setStatus('Ascending to Monolith (Saving)...');
-      // Save to database
+      addLog('Persisting to secure storage...');
+      
       const res = await fetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: result.name,
+          name: result.name || 'Untitled App',
           prompt: prompt,
           html: result.html,
           css: result.css,
           js: result.js
         })
       });
-      const data = await res.json();
       
-      // Navigate to project view
-      navigate(`/project/${data.id}`);
-    } catch (error) {
+      if (!res.ok) throw new Error('Failed to save project');
+      
+      const data = await res.json();
+      addLog('Success! Redirecting to workspace...');
+      showToast('Application forged successfully!', 'success');
+      
+      setTimeout(() => {
+        navigate(`/project/${data.id}`);
+      }, 1000);
+    } catch (error: any) {
+      if (error.name === 'AbortError') return;
       console.error("Generation failed", error);
-      alert("Failed to generate app. Please try again.");
+      setStatus('Error');
+      addLog(`Critical Error: ${error.message}`);
+      showToast(error.message || 'Generation failed', 'error');
     } finally {
       setIsGenerating(false);
     }
@@ -285,6 +456,26 @@ export default function Builder() {
                     }
                   ]}
                 />
+
+                {/* Terminal Output */}
+                <div className="bg-[#010409] border border-[#30363D] rounded-2xl overflow-hidden shadow-inner">
+                  <div className="px-4 py-2 border-b border-[#30363D] flex items-center justify-between bg-[#0D1117]">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[10px] font-bold text-[#8B949E] uppercase tracking-widest">Build Terminal</span>
+                    </div>
+                    <div className="text-[9px] font-mono text-[#484F58]">v1.0.4-ascension</div>
+                  </div>
+                  <div className="p-4 h-32 overflow-y-auto font-mono text-[11px] leading-relaxed custom-scrollbar bg-black/20">
+                    {terminalLogs.map((log, i) => (
+                      <div key={i} className="text-[#8B949E] mb-1">
+                        <span className="text-[#484F58] mr-2">$</span>
+                        {log}
+                      </div>
+                    ))}
+                    <div className="animate-pulse inline-block w-2 h-4 bg-[#58A6FF] ml-1" />
+                  </div>
+                </div>
               </div>
             )}
             
@@ -304,23 +495,33 @@ export default function Builder() {
                 </div>
               </div>
               
-              <button
-                onClick={generateApp}
-                disabled={isGenerating || !prompt.trim()}
-                className="bg-[#1A1A1A] text-white px-6 sm:px-10 py-3 sm:py-4 rounded-2xl flex items-center justify-center gap-3 hover:bg-black hover:shadow-xl transition-all disabled:opacity-50 disabled:scale-100 font-bold text-base sm:text-lg group"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 size={20} className="animate-spin sm:size-[24px]" />
-                    Forging...
-                  </>
-                ) : (
-                  <>
-                    <Wand2 size={20} className="group-hover:rotate-12 transition-transform sm:size-[24px]" />
-                    Generate App
-                  </>
+              <div className="flex items-center gap-3">
+                {isGenerating && (
+                  <button
+                    onClick={stopGeneration}
+                    className="px-6 py-3 rounded-2xl border border-red-200 text-red-600 hover:bg-red-50 transition-all font-bold text-sm"
+                  >
+                    Stop
+                  </button>
                 )}
-              </button>
+                <button
+                  onClick={generateApp}
+                  disabled={isGenerating || !prompt.trim()}
+                  className="bg-[#1A1A1A] text-white px-6 sm:px-10 py-3 sm:py-4 rounded-2xl flex items-center justify-center gap-3 hover:bg-black hover:shadow-xl transition-all disabled:opacity-50 disabled:scale-100 font-bold text-base sm:text-lg group"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 size={20} className="animate-spin sm:size-[24px]" />
+                      Forging...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 size={20} className="group-hover:rotate-12 transition-transform sm:size-[24px]" />
+                      Generate App
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>

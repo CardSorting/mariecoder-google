@@ -15,10 +15,14 @@
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.1.14",
     "@types/nprogress": "^0.2.3",
+    "@types/react-syntax-highlighter": "^15.5.13",
     "@vitejs/plugin-react": "^5.0.4",
     "better-sqlite3": "^12.4.1",
+    "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
+    "file-saver": "^2.0.5",
+    "jszip": "^3.10.1",
     "kysely": "^0.28.11",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
@@ -26,6 +30,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.13.1",
+    "react-syntax-highlighter": "^16.1.1",
     "vite": "^6.2.0"
   },
   "devDependencies": {

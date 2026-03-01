@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { 
   Layout as LayoutIcon, 
@@ -15,7 +15,9 @@ import {
   User,
   Bell,
   LogOut,
-  Search
+  Search,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -23,7 +25,34 @@ export default function Layout() {
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    return (localStorage.getItem('theme') as 'light' | 'dark') || 'light';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('theme', theme);
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[placeholder="Search projects..."]') as HTMLInputElement;
+        if (searchInput) searchInput.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const navItems = [
     { icon: Home, label: 'Dashboard', path: '/dashboard' },
@@ -289,12 +318,22 @@ export default function Layout() {
             </div>
             
             <div className="flex items-center gap-1 lg:gap-2">
+              <button 
+                onClick={toggleTheme}
+                className="p-2 lg:p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl transition-colors"
+                title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              >
+                {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+              </button>
               <button className="p-2 lg:p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl relative transition-colors">
                 <Bell size={20} />
                 <span className="absolute top-2 lg:top-2.5 right-2 lg:right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
               </button>
-              {location.pathname !== '/dashboard' && (
-                <button className="p-2 lg:p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl transition-colors">
+              {location.pathname === '/dashboard' && (
+                <button 
+                  onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
+                  className="p-2 lg:p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl transition-colors md:hidden"
+                >
                   <Search size={20} />
                 </button>
               )}
@@ -314,6 +353,28 @@ export default function Layout() {
 
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto custom-scrollbar bg-[#F8F9FA]">
+          <AnimatePresence>
+            {isMobileSearchOpen && location.pathname === '/dashboard' && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="md:hidden bg-white border-b border-[#E5E7EB] px-4 py-3"
+              >
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" size={14} />
+                  <input 
+                    type="text" 
+                    placeholder="Search projects..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg focus:outline-none focus:border-[#1A1A1A] text-sm"
+                    autoFocus
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <Outlet context={{ search, setSearch }} />
         </main>
       </div>
