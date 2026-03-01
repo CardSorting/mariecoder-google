@@ -11,13 +11,18 @@ import {
   Menu, 
   X,
   ChevronRight,
+  ChevronLeft,
   User,
-  Bell
+  Bell,
+  LogOut,
+  Search
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 export default function Layout() {
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [search, setSearch] = useState('');
 
   const navItems = [
     { icon: Home, label: 'Dashboard', path: '/dashboard' },
@@ -30,122 +35,243 @@ export default function Layout() {
   ];
 
   return (
-    <div className="flex h-screen bg-[#F8F9FA] text-[#1A1A1A] font-sans selection:bg-[#1A1A1A] selection:text-white">
+    <div className="flex h-screen bg-[#F8F9FA] text-[#1A1A1A] font-sans selection:bg-[#1A1A1A] selection:text-white overflow-hidden">
       {/* Sidebar */}
-      <aside 
-        className={`${
-          isSidebarOpen ? 'w-64' : 'w-20'
-        } bg-white border-r border-[#E5E7EB] flex flex-col transition-all duration-300 ease-in-out z-50`}
+      <motion.aside 
+        initial={false}
+        animate={{ width: isSidebarOpen ? 260 : 80 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        className="bg-white border-r border-[#E5E7EB] flex flex-col relative z-50 shadow-[4px_0_24px_rgba(0,0,0,0.02)]"
       >
+        {/* Toggle Button - Floating Style */}
+        <button 
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          className="absolute -right-3 top-20 w-6 h-6 bg-white border border-[#E5E7EB] rounded-full flex items-center justify-center shadow-sm hover:shadow-md transition-all z-50 text-[#6B7280] hover:text-[#1A1A1A]"
+        >
+          {isSidebarOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
+        </button>
+
         {/* Brand */}
-        <div className="h-16 flex items-center px-6 border-b border-[#E5E7EB]">
+        <div className="h-20 flex items-center px-5 border-b border-[#E5E7EB]/50">
           <Link to="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="min-w-[40px] h-10 bg-[#1A1A1A] rounded-xl flex items-center justify-center text-white shadow-lg shadow-black/10">
+            <div className="min-w-[40px] h-10 bg-[#1A1A1A] rounded-xl flex items-center justify-center text-white shadow-lg shadow-black/10 transition-transform hover:scale-105 active:scale-95">
               <LayoutIcon size={22} />
             </div>
-            {isSidebarOpen && (
-              <div className="whitespace-nowrap">
-                <h1 className="font-bold text-lg tracking-tight">MarieCoder</h1>
-                <p className="text-[10px] font-mono opacity-40 uppercase tracking-widest leading-none">Hero of Ascension</p>
-              </div>
-            )}
+            <AnimatePresence mode="wait">
+              {isSidebarOpen && (
+                <motion.div 
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  className="whitespace-nowrap"
+                >
+                  <h1 className="font-bold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-[#1A1A1A] to-[#4B5563]">MarieCoder</h1>
+                  <p className="text-[9px] font-bold opacity-40 uppercase tracking-[0.2em] leading-none">Hero of Ascension</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </Link>
         </div>
 
         {/* Navigation */}
-        <div className="flex-1 py-6 px-4 space-y-8 overflow-y-auto custom-scrollbar">
+        <div className="flex-1 py-8 px-3 space-y-10 overflow-y-auto custom-scrollbar overflow-x-hidden">
           {/* Main Nav */}
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group ${
-                    isActive 
-                      ? 'bg-[#1A1A1A] text-white shadow-md' 
-                      : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#1A1A1A]'
-                  }`}
-                >
-                  <item.icon size={20} className={isActive ? 'text-white' : 'group-hover:scale-110 transition-transform'} />
-                  {isSidebarOpen && <span className="font-medium text-sm">{item.label}</span>}
-                  {isActive && isSidebarOpen && <ChevronRight size={14} className="ml-auto opacity-50" />}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="space-y-2">
+            {isSidebarOpen && (
+              <p className="px-4 text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest mb-4">Core Systems</p>
+            )}
+            <nav className="space-y-1.5">
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group relative ${
+                      isActive 
+                        ? 'bg-[#1A1A1A] text-white shadow-lg shadow-black/10' 
+                        : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#1A1A1A]'
+                    }`}
+                  >
+                    <item.icon size={20} className={`${isActive ? 'text-white' : 'group-hover:scale-110 transition-transform'} flex-shrink-0`} />
+                    <AnimatePresence mode="wait">
+                      {isSidebarOpen && (
+                        <motion.span 
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -10 }}
+                          className="font-bold text-sm whitespace-nowrap"
+                        >
+                          {item.label}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    {isActive && isSidebarOpen && (
+                      <motion.div 
+                        layoutId="active-indicator"
+                        className="ml-auto"
+                      >
+                        <ChevronRight size={14} className="opacity-50" />
+                      </motion.div>
+                    )}
+                    
+                    {/* Tooltip for collapsed state */}
+                    {!isSidebarOpen && (
+                      <div className="absolute left-full ml-4 px-3 py-1.5 bg-[#1A1A1A] text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-[100] shadow-xl">
+                        {item.label}
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
 
           {/* Secondary Nav */}
-          <div className="space-y-4">
-            {isSidebarOpen && <p className="px-3 text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest">Support</p>}
-            <nav className="space-y-1">
-              {secondaryNavItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#1A1A1A] transition-all group"
-                >
-                  <item.icon size={20} className="group-hover:scale-110 transition-transform" />
-                  {isSidebarOpen && <span className="font-medium text-sm">{item.label}</span>}
-                </Link>
-              ))}
+          <div className="space-y-2">
+            {isSidebarOpen && (
+              <p className="px-4 text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest mb-4">Support & Config</p>
+            )}
+            <nav className="space-y-1.5">
+              {secondaryNavItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group relative ${
+                      isActive 
+                        ? 'bg-[#1A1A1A] text-white shadow-lg shadow-black/10' 
+                        : 'text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#1A1A1A]'
+                    }`}
+                  >
+                    <item.icon size={20} className={`${isActive ? 'text-white' : 'group-hover:scale-110 transition-transform'} flex-shrink-0`} />
+                    <AnimatePresence mode="wait">
+                      {isSidebarOpen && (
+                        <motion.span 
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          exit={{ opacity: 0, x: -10 }}
+                          className="font-bold text-sm whitespace-nowrap"
+                        >
+                          {item.label}
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                    
+                    {/* Tooltip for collapsed state */}
+                    {!isSidebarOpen && (
+                      <div className="absolute left-full ml-4 px-3 py-1.5 bg-[#1A1A1A] text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-[100] shadow-xl">
+                        {item.label}
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
         </div>
 
         {/* User / Bottom Section */}
-        <div className="p-4 border-t border-[#E5E7EB]">
-          <div className={`flex items-center gap-3 p-2 rounded-xl hover:bg-[#F3F4F6] transition-colors cursor-pointer ${!isSidebarOpen && 'justify-center'}`}>
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm shadow-inner">
+        <div className="p-4 border-t border-[#E5E7EB]/50 bg-[#F9FAFB]/50">
+          <div className={`flex items-center gap-3 p-2.5 rounded-2xl hover:bg-white hover:shadow-sm transition-all cursor-pointer group relative ${!isSidebarOpen && 'justify-center'}`}>
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1A1A1A] to-[#4B5563] flex items-center justify-center text-white font-bold text-sm shadow-md group-hover:scale-105 transition-transform">
               WC
             </div>
-            {isSidebarOpen && (
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold truncate">Will Cruz</p>
-                <p className="text-xs text-[#6B7280] truncate">Pro Plan</p>
+            <AnimatePresence mode="wait">
+              {isSidebarOpen && (
+                <motion.div 
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -10 }}
+                  className="flex-1 min-w-0"
+                >
+                  <p className="text-sm font-bold truncate">Will Cruz</p>
+                  <p className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-tighter truncate">Pro Ascendant</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            {isSidebarOpen && <LogOut size={14} className="text-[#9CA3AF] hover:text-red-500 transition-colors" />}
+            
+            {/* Tooltip for collapsed state */}
+            {!isSidebarOpen && (
+              <div className="absolute left-full ml-4 px-3 py-1.5 bg-[#1A1A1A] text-white text-xs font-bold rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-[100] shadow-xl">
+                Will Cruz (Pro)
               </div>
             )}
           </div>
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Bar */}
-        <header className="h-16 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-8 z-40">
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors text-[#6B7280]"
-            >
-              <Menu size={20} />
-            </button>
-            <div className="h-6 w-[1px] bg-[#E5E7EB]" />
-            <div className="flex items-center gap-2 text-sm font-medium text-[#6B7280]">
-              <span className="hover:text-[#1A1A1A] cursor-pointer">Workspace</span>
-              <ChevronRight size={14} className="opacity-40" />
-              <span className="text-[#1A1A1A] font-bold">
-                {location.pathname === '/dashboard' ? 'Dashboard' : 
-                 location.pathname === '/builder' ? 'App Builder' : 
-                 location.pathname.startsWith('/project') ? 'Project View' : 'Page'}
-              </span>
+        <header className="h-20 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-8 z-40 shadow-[0_4px_20px_rgba(0,0,0,0.01)]">
+          <div className="flex items-center gap-6 flex-1">
+            <div className="flex flex-col">
+              <div className="flex items-center gap-2 text-[10px] font-bold text-[#9CA3AF] uppercase tracking-[0.2em] mb-0.5">
+                <span>Workspace</span>
+                <ChevronRight size={10} className="opacity-40" />
+                <span className="text-[#1A1A1A]">
+                  {location.pathname === '/dashboard' ? 'Dashboard' : 
+                   location.pathname === '/builder' ? 'App Builder' : 
+                   location.pathname.startsWith('/project') ? 'Project View' : 'Page'}
+                </span>
+              </div>
+              <div className="flex items-center gap-4">
+                <h2 className="text-lg font-bold text-[#1A1A1A]">
+                  {location.pathname === '/dashboard' ? 'Dashboard' : 
+                   location.pathname === '/builder' ? 'App Builder' : 
+                   location.pathname.startsWith('/project') ? 'Project View' : 'Page'}
+                </h2>
+                {location.pathname === '/dashboard' && (
+                  <>
+                    <div className="h-4 w-[1px] bg-[#E5E7EB]" />
+                    <p className="text-xs text-[#6B7280] font-medium opacity-60">
+                      Manage and monitor your AI-generated applications
+                    </p>
+                  </>
+                )}
+              </div>
             </div>
+
+            {location.pathname === '/dashboard' && (
+              <div className="relative group ml-8 flex-1 max-w-md hidden md:block">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9CA3AF] group-focus-within:text-[#1A1A1A] transition-colors" size={16} />
+                <input 
+                  type="text" 
+                  placeholder="Search projects..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl focus:outline-none focus:ring-4 focus:ring-[#1A1A1A]/5 focus:border-[#1A1A1A] transition-all text-sm font-medium"
+                />
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-[#F3F4F6] rounded-full text-[10px] font-mono text-[#6B7280] border border-[#E5E7EB]">
-              <DbIcon size={12} />
+          <div className="flex items-center gap-6">
+            <div className="hidden lg:flex items-center gap-2 px-4 py-2 bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl text-[10px] font-bold text-[#6B7280] tracking-widest">
+              <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
               <span>SQLITE_SYNCED</span>
             </div>
-            <button className="p-2 text-[#6B7280] hover:bg-[#F3F4F6] rounded-lg relative">
-              <Bell size={20} />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
-            </button>
+            
+            <div className="flex items-center gap-2">
+              <button className="p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl relative transition-colors">
+                <Bell size={20} />
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
+              </button>
+              {location.pathname !== '/dashboard' && (
+                <button className="p-2.5 text-[#6B7280] hover:bg-[#F3F4F6] rounded-xl transition-colors">
+                  <Search size={20} />
+                </button>
+              )}
+            </div>
+
             <div className="h-8 w-[1px] bg-[#E5E7EB]" />
+            
             <Link 
               to="/builder"
-              className="flex items-center gap-2 px-4 py-2 bg-[#1A1A1A] text-white rounded-xl hover:shadow-lg hover:shadow-black/10 transition-all text-sm font-bold"
+              className="flex items-center gap-2 px-6 py-2.5 bg-[#1A1A1A] text-white rounded-xl hover:shadow-xl hover:shadow-black/20 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm font-bold"
             >
               <Plus size={18} />
               New Project
@@ -155,7 +281,7 @@ export default function Layout() {
 
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto custom-scrollbar bg-[#F8F9FA]">
-          <Outlet />
+          <Outlet context={{ search, setSearch }} />
         </main>
       </div>
 
