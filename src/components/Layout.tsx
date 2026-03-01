@@ -45,8 +45,8 @@ export default function Layout() {
             </div>
             {isSidebarOpen && (
               <div className="whitespace-nowrap">
-                <h1 className="font-bold text-lg tracking-tight">Prompt2App</h1>
-                <p className="text-[10px] font-mono opacity-40 uppercase tracking-widest leading-none">Pro Builder</p>
+                <h1 className="font-bold text-lg tracking-tight">MarieCoder</h1>
+                <p className="text-[10px] font-mono opacity-40 uppercase tracking-widest leading-none">Hero of Ascension</p>
               </div>
             )}
           </Link>

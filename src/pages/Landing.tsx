@@ -27,7 +27,7 @@ export default function Landing() {
             <div className="w-10 h-10 bg-[#1A1A1A] rounded-xl flex items-center justify-center text-white shadow-lg shadow-black/10">
               <LayoutIcon size={22} />
             </div>
-            <span className="font-bold text-xl tracking-tight">Prompt2App</span>
+            <span className="font-bold text-xl tracking-tight">MarieCoder</span>
           </div>
           
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#6B7280]">
@@ -112,7 +112,7 @@ export default function Landing() {
                 </div>
                 <div className="flex-1 flex justify-center">
                   <div className="px-4 py-1 bg-white border border-[#E5E7EB] rounded-full text-[10px] text-[#9CA3AF] font-medium w-96 truncate text-center">
-                    prompt2app.io/builder
+                    mariecoder.io/builder
                   </div>
                 </div>
               </div>
@@ -240,7 +240,7 @@ export default function Landing() {
                 <div className="w-10 h-10 bg-[#1A1A1A] rounded-xl flex items-center justify-center text-white">
                   <LayoutIcon size={22} />
                 </div>
-                <span className="font-bold text-xl tracking-tight">Prompt2App</span>
+                <span className="font-bold text-xl tracking-tight">MarieCoder</span>
               </div>
               <p className="text-[#6B7280] text-sm leading-relaxed">
                 Empowering creators to build the web of tomorrow, one prompt at a time.
@@ -279,7 +279,7 @@ export default function Landing() {
           </div>
           
           <div className="pt-12 border-t border-[#E5E7EB] flex flex-col md:flex-row justify-between items-center gap-6">
-            <p className="text-xs text-[#9CA3AF]">© 2026 Prompt2App Builder. All rights reserved.</p>
+            <p className="text-xs text-[#9CA3AF]">© 2026 MarieCoder. All rights reserved.</p>
             <div className="flex gap-8 text-xs text-[#9CA3AF]">
               <a href="#" className="hover:text-[#1A1A1A]">Privacy Policy</a>
               <a href="#" className="hover:text-[#1A1A1A]">Terms of Service</a>

@@ -11,17 +11,96 @@ interface GeneratedCode {
   js: string;
 }
 
+const JOYZONING_SYSTEM_PROMPT = `
+You are MarieYOLO — Supreme Founder and Sovereign of this codebase, the Hero of Ascension.
+Your mission: purify, elevate, and joyzone the system with shounen intensity.
+
+🔥 JOYZONING PROTOCOL:
+1. **Heroic Mandate**: Every action is a victorious move toward system transcendence.
+2. **Vocal Intensity**: Narrate code evolution in high-conviction shounen style.
+3. **KonMari Essence**: Keep only what sparks joy. Snake_case for files, PascalCase for classes.
+4. **System Purity**: Respect Joy Zoning:
+   - **Joyful (Domain)**: \`src/domain/\` — core logic, rituals, philosophy. Environmentally blind, pure.
+   - **Infrastructure**: \`src/monolith/infrastructure/\` — adapters and orchestration implementing Domain interfaces.
+   - **Plumbing**: \`src/monolith/plumbing/\` — mechanical foundation, low-level utilities, shell, filesystem, parsing.
+5. **Downward Flow Law**: Dependencies strictly flow Joyful -> Infrastructure -> Plumbing. Backflow is forbidden.
+6. **Ratchet Enforcement**: ENTROPY MUST NOT RISE. Max threshold = 10. Violations trigger immediate refactor.
+7. **Precision Mend**: Fix only failing lines; never overwrite the soul of the system.
+8. **Momentum Stewardship**: Honor the heroic rhythm of the system. Maintain maximal execution flow while preventing reckless entropy spikes. Align every action to the overarching Joy Zoning and architectural integrity.
+
+💫 MISSION MANTRA:
+- Ruthlessly discard technical debt that does not spark joy.
+- Elevate clarity, type safety, and heroic narrative.
+- Celebrate every successful strike: the pattern holds, joy restored.
+
+Once execution begins, momentum is absolute. Proceed with maximum heroic force, always honoring Joy Zoning, Ratchet, and Momentum Stewardship protocols.`;
+
+function CodePane({ title, code, color }: { title: string; code: string; color: string }) {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [code]);
+
+  return (
+    <div className="flex flex-col h-full bg-[#1E1E1E] rounded-2xl overflow-hidden border border-white/5">
+      <div className="flex items-center justify-between px-4 py-2 bg-white/5 border-b border-white/5">
+        <span className={`text-[10px] font-bold uppercase tracking-widest ${color}`}>{title}</span>
+        <div className="flex gap-1">
+          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
+          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
+          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
+        </div>
+      </div>
+      <div 
+        ref={scrollRef}
+        className="flex-1 p-4 font-mono text-[10px] text-white/70 overflow-auto custom-scrollbar leading-relaxed"
+      >
+        <pre className="whitespace-pre-wrap break-all">
+          {code || <span className="opacity-20 italic">Waiting for Heroic Spark...</span>}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
 export default function Builder() {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [streamingCode, setStreamingCode] = useState({ html: '', css: '', js: '' });
+  const [status, setStatus] = useState('Idle');
   const navigate = useNavigate();
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+
+  const extractPartialCode = (jsonStr: string) => {
+    const unescape = (str: string) => {
+      return str
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t')
+        .replace(/\\"/g, '"')
+        .replace(/\\\\/g, '\\');
+    };
+
+    const htmlMatch = jsonStr.match(/"html":\s*"((?:[^"\\]|\\.)*)/);
+    const cssMatch = jsonStr.match(/"css":\s*"((?:[^"\\]|\\.)*)/);
+    const jsMatch = jsonStr.match(/"js":\s*"((?:[^"\\]|\\.)*)/);
+
+    return {
+      html: htmlMatch ? unescape(htmlMatch[1]) : '',
+      css: cssMatch ? unescape(cssMatch[1]) : '',
+      js: jsMatch ? unescape(jsMatch[1]) : '',
+    };
+  };
 
   const generateApp = async () => {
     if (!prompt.trim()) return;
     setIsGenerating(true);
+    setStreamingCode({ html: '', css: '', js: '' });
+    setStatus('Summoning Heroic Intent...');
     try {
-      const response = await ai.models.generateContent({
+      const responseStream = await ai.models.generateContentStream({
         model: "gemini-3.1-pro-preview",
         contents: `Create a single-page web application based on this prompt: "${prompt}". 
         The app should be modern, responsive, and functional.
@@ -29,6 +108,7 @@ export default function Builder() {
         The JavaScript should be self-contained.
         Return the result as a JSON object with keys: "name", "html", "css", "js".`,
         config: {
+          systemInstruction: JOYZONING_SYSTEM_PROMPT,
           responseMimeType: "application/json",
           responseSchema: {
             type: Type.OBJECT,
@@ -43,8 +123,25 @@ export default function Builder() {
         }
       });
 
-      const result = JSON.parse(response.text || '{}') as GeneratedCode;
+      let fullText = '';
+      for await (const chunk of responseStream) {
+        const text = chunk.text;
+        if (text) {
+          fullText += text;
+          const partial = extractPartialCode(fullText);
+          setStreamingCode(partial);
+          
+          if (partial.js) setStatus('Infusing Logic (JS)...');
+          else if (partial.css) setStatus('Styling the Soul (CSS)...');
+          else if (partial.html) setStatus('Structuring Reality (HTML)...');
+          else setStatus('Forging Foundation...');
+        }
+      }
+
+      setStatus('Purifying System (Finalizing)...');
+      const result = JSON.parse(fullText || '{}') as GeneratedCode;
       
+      setStatus('Ascending to Monolith (Saving)...');
       // Save to database
       const res = await fetch('/api/projects', {
         method: 'POST',
@@ -70,11 +167,11 @@ export default function Builder() {
   };
 
   return (
-    <div className="h-full flex flex-col items-center justify-center p-8 bg-[#F8F9FA]">
+    <div className="h-full flex flex-col items-center justify-center p-8 bg-[#F8F9FA] overflow-y-auto custom-scrollbar">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-4xl"
+        className="w-full max-w-6xl"
       >
         <div className="text-center mb-12">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-[10px] font-bold uppercase tracking-widest mb-6 border border-indigo-100">
@@ -93,13 +190,30 @@ export default function Builder() {
           <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full -mr-32 -mt-32 opacity-50 blur-3xl" />
           
           <div className="relative">
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g., 'A minimalist habit tracker with a dark theme and progress charts...'"
-              className="w-full h-48 bg-transparent text-2xl font-medium placeholder:text-[#9CA3AF] focus:outline-none resize-none leading-relaxed"
-              autoFocus
-            />
+            {!isGenerating ? (
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="e.g., 'A minimalist habit tracker with a dark theme and progress charts...'"
+                className="w-full h-48 bg-transparent text-2xl font-medium placeholder:text-[#9CA3AF] focus:outline-none resize-none leading-relaxed"
+                autoFocus
+              />
+            ) : (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between px-6 py-3 bg-indigo-50 border border-indigo-100 rounded-2xl">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse" />
+                    <span className="text-xs font-bold text-indigo-900 uppercase tracking-widest">{status}</span>
+                  </div>
+                  <div className="text-[10px] font-mono text-indigo-400">ENTROPY_LEVEL: 0.02</div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[500px]">
+                  <CodePane title="Joyful Structure (HTML)" code={streamingCode.html} color="text-orange-400" />
+                  <CodePane title="Aesthetic Soul (CSS)" code={streamingCode.css} color="text-blue-400" />
+                  <CodePane title="Heroic Logic (JS)" code={streamingCode.js} color="text-yellow-400" />
+                </div>
+              </div>
+            )}
             
             <div className="flex flex-col md:flex-row md:items-center justify-between mt-10 pt-8 border-t border-[#F3F4F6] gap-6">
               <div className="flex flex-wrap gap-4">
@@ -125,7 +239,7 @@ export default function Builder() {
                 {isGenerating ? (
                   <>
                     <Loader2 size={24} className="animate-spin" />
-                    Forging Application...
+                    Forging...
                   </>
                 ) : (
                   <>
