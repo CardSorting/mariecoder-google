@@ -30,21 +30,21 @@ export default function Settings() {
   };
 
   return (
-    <div className="h-full flex flex-col p-8 lg:p-12 max-w-6xl mx-auto w-full">
-      <div className="mb-10">
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Settings</h1>
-        <p className="text-[#6B7280] font-medium">Manage your account preferences and system configuration</p>
+    <div className="h-full flex flex-col p-4 sm:p-8 lg:p-12 max-w-6xl mx-auto w-full overflow-y-auto custom-scrollbar">
+      <div className="mb-6 sm:mb-10">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Settings</h1>
+        <p className="text-sm sm:text-base text-[#6B7280] font-medium">Manage your account preferences and system configuration</p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-12 flex-1 min-h-0">
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 flex-1 min-h-0">
         {/* Sidebar Tabs */}
-        <div className="w-full lg:w-64 flex-shrink-0">
-          <nav className="space-y-1">
+        <div className="w-full lg:w-64 flex-shrink-0 overflow-x-auto no-scrollbar pb-2 lg:pb-0">
+          <nav className="flex lg:flex-col gap-2 min-w-max lg:min-w-0">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-sm font-bold ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all text-sm font-bold whitespace-nowrap ${
                   activeTab === tab.id 
                     ? 'bg-[#1A1A1A] text-white shadow-lg shadow-black/10' 
                     : 'text-[#6B7280] hover:bg-white hover:text-[#1A1A1A]'
@@ -52,14 +52,14 @@ export default function Settings() {
               >
                 <tab.icon size={18} />
                 <span>{tab.label}</span>
-                {activeTab === tab.id && <ChevronRight size={14} className="ml-auto opacity-50" />}
+                {activeTab === tab.id && <ChevronRight size={14} className="ml-auto opacity-50 hidden lg:block" />}
               </button>
             ))}
           </nav>
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 bg-white rounded-[32px] border border-[#E5E7EB] p-8 lg:p-10 shadow-sm overflow-y-auto custom-scrollbar relative">
+        <div className="flex-1 bg-white rounded-[24px] sm:rounded-[32px] border border-[#E5E7EB] p-6 sm:p-8 lg:p-10 shadow-sm relative">
           {activeTab === 'profile' && (
             <motion.div 
               initial={{ opacity: 0, y: 10 }}
@@ -98,16 +98,16 @@ export default function Settings() {
 
               <section className="space-y-6">
                 <h3 className="text-lg font-bold border-b border-[#F3F4F6] pb-4">Professional Status</h3>
-                <div className="flex items-center gap-4 p-6 bg-gradient-to-br from-[#1A1A1A] to-[#4B5563] rounded-[24px] text-white shadow-xl shadow-black/10">
-                  <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center backdrop-blur-md">
-                    <Zap size={32} className="text-emerald-400" />
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 sm:p-6 bg-gradient-to-br from-[#1A1A1A] to-[#4B5563] rounded-[24px] text-white shadow-xl shadow-black/10">
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-white/10 flex items-center justify-center backdrop-blur-md flex-shrink-0">
+                    <Zap size={24} className="text-emerald-400 sm:size-[32px]" />
                   </div>
-                  <div>
-                    <p className="text-sm font-bold opacity-70 uppercase tracking-widest">Current Tier</p>
-                    <h4 className="text-2xl font-bold">Pro Ascendant</h4>
-                    <p className="text-xs opacity-60 mt-1">Unlimited AI generations & priority support</p>
+                  <div className="flex-1">
+                    <p className="text-[10px] sm:text-sm font-bold opacity-70 uppercase tracking-widest">Current Tier</p>
+                    <h4 className="text-xl sm:text-2xl font-bold">Pro Ascendant</h4>
+                    <p className="text-[10px] sm:text-xs opacity-60 mt-1">Unlimited AI generations & priority support</p>
                   </div>
-                  <button className="ml-auto px-6 py-2.5 bg-white text-[#1A1A1A] rounded-xl text-sm font-bold hover:scale-105 transition-transform">
+                  <button className="w-full sm:w-auto px-6 py-2.5 bg-white text-[#1A1A1A] rounded-xl text-sm font-bold hover:scale-105 transition-transform">
                     Manage Plan
                   </button>
                 </div>
@@ -195,24 +195,24 @@ export default function Settings() {
           )}
 
           {/* Footer Save Button */}
-          <div className="mt-12 pt-8 border-t border-[#F3F4F6] flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-[#F3F4F6] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="flex items-center gap-2 h-6">
               {isSaved && (
                 <motion.div 
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
-                  className="flex items-center gap-2 text-emerald-500 text-sm font-bold"
+                  className="flex items-center gap-2 text-emerald-500 text-xs sm:text-sm font-bold"
                 >
                   <CheckCircle2 size={16} />
                   <span>Changes saved successfully</span>
                 </motion.div>
               )}
             </div>
-            <div className="flex items-center gap-4">
-              <button className="px-6 py-3 text-sm font-bold text-[#6B7280] hover:text-[#1A1A1A] transition-colors">Discard</button>
+            <div className="flex items-center gap-4 w-full sm:w-auto">
+              <button className="flex-1 sm:flex-none px-6 py-3 text-sm font-bold text-[#6B7280] hover:text-[#1A1A1A] transition-colors">Discard</button>
               <button 
                 onClick={handleSave}
-                className="flex items-center gap-2 px-8 py-3 bg-[#1A1A1A] text-white rounded-2xl hover:shadow-xl hover:shadow-black/20 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm font-bold"
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 sm:px-8 py-3 bg-[#1A1A1A] text-white rounded-2xl hover:shadow-xl hover:shadow-black/20 hover:-translate-y-0.5 active:translate-y-0 transition-all text-sm font-bold"
               >
                 <Save size={18} />
                 Save Changes

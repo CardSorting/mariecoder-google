@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Eye, Code, Trash2, ChevronLeft, ExternalLink, Save, Loader2, Maximize2, Monitor, Smartphone, Tablet, FileCode, FileJson, FileText, ChevronRight, Folder, Sparkles, Wand2, Send } from 'lucide-react';
+import { Eye, Code, Trash2, ChevronLeft, ExternalLink, Save, Loader2, Maximize2, Monitor, Smartphone, Tablet, FileCode, FileJson, FileText, ChevronRight, Folder, Sparkles, Wand2, Send, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Editor from '@monaco-editor/react';
 import { GoogleGenAI, Type } from "@google/genai";
@@ -20,19 +20,26 @@ function IDE({ files, activeFile, onFileSelect }: {
   activeFile: string;
   onFileSelect: (name: string) => void;
 }) {
+  const [isExplorerOpen, setIsExplorerOpen] = useState(true);
   const currentFile = files.find(f => f.name === activeFile) || files[0];
 
   return (
-    <div className="flex flex-1 bg-[#1E1E1E] overflow-hidden border-t border-white/5">
+    <div className="flex flex-1 bg-[#1E1E1E] overflow-hidden border-t border-white/5 flex-col md:flex-row">
       {/* Sidebar / Explorer */}
-      <div className="w-64 bg-[#181818] border-r border-white/5 flex flex-col">
-        <div className="p-4 border-b border-white/5 flex items-center justify-between">
+      <div className={`${isExplorerOpen ? 'w-full md:w-64' : 'w-0 md:w-12'} bg-[#181818] border-r border-white/5 flex flex-col transition-all duration-300 overflow-hidden relative`}>
+        <div className="p-4 border-b border-white/5 flex items-center justify-between min-w-[200px]">
           <div className="flex items-center gap-2">
             <Folder size={14} className="text-indigo-400" />
             <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Explorer</span>
           </div>
+          <button 
+            onClick={() => setIsExplorerOpen(false)}
+            className="md:hidden p-1 text-white/40 hover:text-white"
+          >
+            <X size={14} />
+          </button>
         </div>
-        <div className="flex-1 overflow-y-auto py-2">
+        <div className="flex-1 overflow-y-auto py-2 min-w-[200px]">
           <div className="px-4 py-2 flex items-center gap-2 text-[10px] text-white/20 uppercase tracking-widest font-bold">
             <ChevronRight size={10} />
             src
@@ -40,7 +47,10 @@ function IDE({ files, activeFile, onFileSelect }: {
           {files.map((file) => (
             <button
               key={file.name}
-              onClick={() => onFileSelect(file.name)}
+              onClick={() => {
+                onFileSelect(file.name);
+                if (window.innerWidth < 768) setIsExplorerOpen(false);
+              }}
               className={`w-full flex items-center gap-3 px-6 py-2.5 text-xs transition-colors ${
                 activeFile === file.name 
                   ? 'bg-indigo-500/10 text-indigo-400 border-r-2 border-indigo-500' 
@@ -56,7 +66,15 @@ function IDE({ files, activeFile, onFileSelect }: {
 
       {/* Editor Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-10 bg-[#181818] border-b border-white/5 flex items-center px-4 gap-4 overflow-x-auto custom-scrollbar">
+        <div className="h-10 bg-[#181818] border-b border-white/5 flex items-center px-4 gap-4 overflow-x-auto custom-scrollbar no-scrollbar">
+          <button 
+            onClick={() => setIsExplorerOpen(!isExplorerOpen)}
+            className="p-1.5 text-white/40 hover:text-white hover:bg-white/5 rounded transition-colors"
+            title="Toggle Explorer"
+          >
+            <Menu size={14} />
+          </button>
+          <div className="h-4 w-[1px] bg-white/10 mx-1" />
           {files.map((file) => (
             <button
               key={file.name}
@@ -267,34 +285,34 @@ Return the FULL updated JSON object with keys:
   return (
     <div className="h-full flex flex-col bg-[#F8F9FA]">
       {/* Workspace Header */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-[#E5E7EB] bg-white">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 lg:px-6 py-3 border-b border-[#E5E7EB] bg-white gap-4 sm:gap-0">
+        <div className="flex items-center gap-3 lg:gap-6 w-full sm:w-auto overflow-x-auto no-scrollbar pb-2 sm:pb-0">
           <button 
             onClick={() => navigate('/dashboard')}
-            className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors text-[#6B7280]"
+            className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors text-[#6B7280] flex-shrink-0"
           >
             <ChevronLeft size={20} />
           </button>
           
-          <div className="flex bg-[#F3F4F6] p-1 rounded-xl">
+          <div className="flex bg-[#F3F4F6] p-1 rounded-xl flex-shrink-0">
             <button 
               onClick={() => setViewMode('preview')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'preview' ? 'bg-white text-[#1A1A1A] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1A1A]'}`}
+              className={`flex items-center gap-2 px-3 lg:px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'preview' ? 'bg-white text-[#1A1A1A] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1A1A]'}`}
             >
               <Eye size={14} />
-              Preview
+              <span className="hidden xs:inline">Preview</span>
             </button>
             <button 
               onClick={() => setViewMode('code')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'code' ? 'bg-white text-[#1A1A1A] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1A1A]'}`}
+              className={`flex items-center gap-2 px-3 lg:px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${viewMode === 'code' ? 'bg-white text-[#1A1A1A] shadow-sm' : 'text-[#6B7280] hover:text-[#1A1A1A]'}`}
             >
               <Code size={14} />
-              Code
+              <span className="hidden xs:inline">Code</span>
             </button>
           </div>
 
           {viewMode === 'preview' && (
-            <div className="flex items-center gap-1 bg-[#F3F4F6] p-1 rounded-xl ml-2">
+            <div className="flex items-center gap-1 bg-[#F3F4F6] p-1 rounded-xl flex-shrink-0">
               {[
                 { id: 'desktop', icon: Monitor },
                 { id: 'tablet', icon: Tablet },
@@ -312,21 +330,23 @@ Return the FULL updated JSON object with keys:
           )}
         </div>
         
-        <div className="flex items-center gap-4">
-          <div className="text-right mr-4 hidden md:block">
-            <h2 className="font-bold text-sm text-[#1A1A1A]">{project.name}</h2>
+        <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+          <div className="text-left sm:text-right">
+            <h2 className="font-bold text-sm text-[#1A1A1A] truncate max-w-[120px] sm:max-w-[200px]">{project.name}</h2>
             <p className="text-[10px] font-bold text-[#9CA3AF] uppercase tracking-widest">
               ID: {project.id.toString().padStart(4, '0')}
             </p>
           </div>
-          <div className="h-8 w-[1px] bg-[#E5E7EB]" />
-          <button 
-            onClick={deleteProject}
-            className="p-2 text-[#6B7280] hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-            title="Delete Project"
-          >
-            <Trash2 size={20} />
-          </button>
+          <div className="flex items-center gap-4">
+            <div className="h-8 w-[1px] bg-[#E5E7EB]" />
+            <button 
+              onClick={deleteProject}
+              className="p-2 text-[#6B7280] hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+              title="Delete Project"
+            >
+              <Trash2 size={20} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -342,7 +362,7 @@ Return the FULL updated JSON object with keys:
               className="flex-1 overflow-auto p-8 flex flex-col items-center bg-[#F3F4F6]"
             >
               <div 
-                className={`bg-white rounded-3xl shadow-2xl shadow-black/5 overflow-hidden border border-[#E5E7EB] transition-all duration-500 ease-in-out mb-8 ${
+                className={`bg-white rounded-3xl shadow-2xl shadow-black/5 overflow-hidden border border-[#E5E7EB] transition-all duration-500 ease-in-out mb-8 max-w-full ${
                   previewSize === 'desktop' ? 'w-full' : 
                   previewSize === 'tablet' ? 'w-[768px]' : 'w-[375px]'
                 }`}
@@ -354,7 +374,7 @@ Return the FULL updated JSON object with keys:
                     <div className="w-2.5 h-2.5 rounded-full bg-[#E5E7EB]" />
                   </div>
                   <div className="flex-1 flex justify-center">
-                    <div className="px-3 py-0.5 bg-white border border-[#E5E7EB] rounded-full text-[10px] text-[#9CA3AF] font-medium w-64 truncate text-center">
+                    <div className="px-3 py-0.5 bg-white border border-[#E5E7EB] rounded-full text-[10px] text-[#9CA3AF] font-medium w-full max-w-[256px] truncate text-center">
                       {project.name.toLowerCase().replace(/\s+/g, '-')}.app
                     </div>
                   </div>
@@ -362,7 +382,7 @@ Return the FULL updated JSON object with keys:
                 <iframe 
                   ref={iframeRef}
                   title="App Preview"
-                  className="w-full h-[600px] border-none"
+                  className="w-full h-[500px] sm:h-[600px] border-none"
                 />
               </div>
 
