@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GoogleGenAI, Type } from "@google/genai";
-import { Send, Loader2, Sparkles, Wand2, Zap, Shield, Code2 } from 'lucide-react';
+import { Send, Loader2, Sparkles, Wand2, Zap, Shield, Code2, FileCode, FileJson, FileText, ChevronRight, Folder } from 'lucide-react';
 import { motion } from 'motion/react';
+import Editor from '@monaco-editor/react';
 
 interface GeneratedCode {
   name: string;
@@ -35,32 +36,90 @@ Your mission: purify, elevate, and joyzone the system with shounen intensity.
 
 Once execution begins, momentum is absolute. Proceed with maximum heroic force, always honoring Joy Zoning, Ratchet, and Momentum Stewardship protocols.`;
 
-function CodePane({ title, code, color }: { title: string; code: string; color: string }) {
-  const scrollRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [code]);
+function IDE({ files, activeFile, onFileSelect }: { 
+  files: { name: string; content: string; language: string; icon: React.ReactNode }[];
+  activeFile: string;
+  onFileSelect: (name: string) => void;
+}) {
+  const currentFile = files.find(f => f.name === activeFile) || files[0];
 
   return (
-    <div className="flex flex-col h-full bg-[#1E1E1E] rounded-2xl overflow-hidden border border-white/5">
-      <div className="flex items-center justify-between px-4 py-2 bg-white/5 border-b border-white/5">
-        <span className={`text-[10px] font-bold uppercase tracking-widest ${color}`}>{title}</span>
-        <div className="flex gap-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
-          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
-          <div className="w-1.5 h-1.5 rounded-full bg-white/10" />
+    <div className="flex h-[600px] bg-[#1E1E1E] rounded-3xl overflow-hidden border border-white/5 shadow-2xl">
+      {/* Sidebar / Explorer */}
+      <div className="w-64 bg-[#181818] border-r border-white/5 flex flex-col">
+        <div className="p-4 border-b border-white/5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Folder size={14} className="text-indigo-400" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Explorer</span>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto py-2">
+          <div className="px-4 py-2 flex items-center gap-2 text-[10px] text-white/20 uppercase tracking-widest font-bold">
+            <ChevronRight size={10} />
+            src
+          </div>
+          {files.map((file) => (
+            <button
+              key={file.name}
+              onClick={() => onFileSelect(file.name)}
+              className={`w-full flex items-center gap-3 px-6 py-2.5 text-xs transition-colors ${
+                activeFile === file.name 
+                  ? 'bg-indigo-500/10 text-indigo-400 border-r-2 border-indigo-500' 
+                  : 'text-white/40 hover:bg-white/5 hover:text-white/60'
+              }`}
+            >
+              {file.icon}
+              <span className="truncate">{file.name}</span>
+            </button>
+          ))}
         </div>
       </div>
-      <div 
-        ref={scrollRef}
-        className="flex-1 p-4 font-mono text-[10px] text-white/70 overflow-auto custom-scrollbar leading-relaxed"
-      >
-        <pre className="whitespace-pre-wrap break-all">
-          {code || <span className="opacity-20 italic">Waiting for Heroic Spark...</span>}
-        </pre>
+
+      {/* Editor Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="h-10 bg-[#181818] border-b border-white/5 flex items-center px-4 gap-4 overflow-x-auto custom-scrollbar">
+          {files.map((file) => (
+            <button
+              key={file.name}
+              onClick={() => onFileSelect(file.name)}
+              className={`flex items-center gap-2 px-3 h-full text-[10px] font-medium transition-colors whitespace-nowrap border-b-2 ${
+                activeFile === file.name 
+                  ? 'text-white border-indigo-500 bg-[#1E1E1E]' 
+                  : 'text-white/30 border-transparent hover:text-white/60'
+              }`}
+            >
+              {file.icon}
+              {file.name}
+            </button>
+          ))}
+        </div>
+        <div className="flex-1 relative">
+          <Editor
+            height="100%"
+            theme="vs-dark"
+            language={currentFile.language}
+            value={currentFile.content}
+            options={{
+              fontSize: 12,
+              minimap: { enabled: false },
+              scrollBeyondLastLine: false,
+              lineNumbers: 'on',
+              renderWhitespace: 'none',
+              fontFamily: 'JetBrains Mono, monospace',
+              padding: { top: 20 },
+              readOnly: true,
+              domReadOnly: true
+            }}
+          />
+          {!currentFile.content && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#1E1E1E]/80 backdrop-blur-sm">
+              <div className="text-center">
+                <Loader2 size={32} className="animate-spin text-indigo-500 mx-auto mb-4" />
+                <p className="text-xs text-white/40 font-mono italic">Waiting for Heroic Spark...</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -70,6 +129,7 @@ export default function Builder() {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [streamingCode, setStreamingCode] = useState({ html: '', css: '', js: '' });
+  const [activeFile, setActiveFile] = useState('index.html');
   const [status, setStatus] = useState('Idle');
   const navigate = useNavigate();
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
@@ -207,11 +267,31 @@ export default function Builder() {
                   </div>
                   <div className="text-[10px] font-mono text-indigo-400">ENTROPY_LEVEL: 0.02</div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-[500px]">
-                  <CodePane title="Joyful Structure (HTML)" code={streamingCode.html} color="text-orange-400" />
-                  <CodePane title="Aesthetic Soul (CSS)" code={streamingCode.css} color="text-blue-400" />
-                  <CodePane title="Heroic Logic (JS)" code={streamingCode.js} color="text-yellow-400" />
-                </div>
+                
+                <IDE 
+                  activeFile={activeFile}
+                  onFileSelect={setActiveFile}
+                  files={[
+                    { 
+                      name: 'index.html', 
+                      content: streamingCode.html, 
+                      language: 'html',
+                      icon: <FileCode size={14} className="text-orange-400" />
+                    },
+                    { 
+                      name: 'styles.css', 
+                      content: streamingCode.css, 
+                      language: 'css',
+                      icon: <FileText size={14} className="text-blue-400" />
+                    },
+                    { 
+                      name: 'script.js', 
+                      content: streamingCode.js, 
+                      language: 'javascript',
+                      icon: <FileJson size={14} className="text-yellow-400" />
+                    }
+                  ]}
+                />
               </div>
             )}
             

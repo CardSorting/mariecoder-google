@@ -85,6 +85,28 @@ async function startServer() {
     }
   });
 
+  app.put("/api/projects/:id", async (req, res) => {
+    const { id } = req.params;
+    const { name, prompt, html, css, js } = req.body;
+    try {
+      await db
+        .updateTable("projects")
+        .set({ name, prompt, html, css, js })
+        .where("id", "=", Number(id))
+        .execute();
+      
+      const updated = await db
+        .selectFrom("projects")
+        .selectAll()
+        .where("id", "=", Number(id))
+        .executeTakeFirst();
+        
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update project" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
